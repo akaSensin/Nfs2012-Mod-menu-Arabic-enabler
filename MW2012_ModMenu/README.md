@@ -23,6 +23,23 @@
 
 ---
 
+## Screenshots / صور من المود
+
+### Mod Menu UI (with Official Arabic UI)
+![Mod Menu UI](docs/Screenshots/Ui_1.png)
+
+### Car Spawner
+| Car Spawner 1 | Car Spawner 2 | Car Spawner 3 |
+| :---: | :---: | :---: |
+| ![Spawner 1](docs/Screenshots/Spawner_1.png) | ![Spawner 2](docs/Screenshots/Spawner_2.png) | ![Spawner 3](docs/Screenshots/Spawner_3.png) |
+
+### Photo Mode (Camera Menu & Final PNG Output)
+| Photo Mode UI | Final PNG Result |
+| :---: | :---: |
+| ![Photo Mode UI](docs/Screenshots/Photomode_Wuiopen.png) | ![Final Photo Mode Result](docs/Screenshots/FinalPhotomoderesult.png) |
+
+---
+
 ## English Guide
 
 ### Features
