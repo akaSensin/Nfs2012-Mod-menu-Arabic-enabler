@@ -1,0 +1,11 @@
+﻿build/
+**/build/
+*.dll
+*.exe
+*.lib
+*.exp
+*.pdb
+*.obj
+*.log
+*.ini
+MW2012_Screenshots/
