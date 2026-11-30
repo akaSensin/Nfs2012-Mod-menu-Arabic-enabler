@@ -9,6 +9,7 @@ set(IMGUI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui")
 add_library(dinput8 SHARED
     src/dinput8_proxy.cpp
     src/dinput8.def
+    src/version_info.rc
     src/arabic_enabler.cpp
     src/dx11_hook.cpp
     src/features.cpp

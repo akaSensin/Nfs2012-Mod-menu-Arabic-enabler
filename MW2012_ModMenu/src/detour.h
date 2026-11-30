@@ -13,7 +13,7 @@ public:
         if (originalOut) *originalOut = m_original;
 
         DWORD oldProtect = 0;
-        if (!VirtualProtect(m_slot, sizeof(void*), PAGE_EXECUTE_READWRITE, &oldProtect)) {
+        if (!VirtualProtect(m_slot, sizeof(void*), PAGE_READWRITE, &oldProtect)) {
             return false;
         }
         *m_slot = detour;
@@ -26,7 +26,7 @@ public:
     void Unhook() {
         if (!m_hooked || !m_slot) return;
         DWORD oldProtect = 0;
-        if (VirtualProtect(m_slot, sizeof(void*), PAGE_EXECUTE_READWRITE, &oldProtect)) {
+        if (VirtualProtect(m_slot, sizeof(void*), PAGE_READWRITE, &oldProtect)) {
             *m_slot = m_original;
             VirtualProtect(m_slot, sizeof(void*), oldProtect, &oldProtect);
             FlushInstructionCache(GetCurrentProcess(), m_slot, sizeof(void*));
@@ -50,9 +50,9 @@ public:
         m_stealBytes = stealBytes;
         std::memcpy(m_origBytes, m_target, stealBytes);
 
-        // Allocate executable trampoline: [stolen bytes] + [E9 jmp back]
+        // Allocate trampoline as RW, write bytes, then switch to RX (avoids permanent RWX page).
         m_trampoline = static_cast<uint8_t*>(
-            VirtualAlloc(nullptr, stealBytes + 5, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE)
+            VirtualAlloc(nullptr, stealBytes + 5, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE)
         );
         if (!m_trampoline) return false;
 
@@ -63,6 +63,12 @@ public:
         *reinterpret_cast<int32_t*>(m_trampoline + stealBytes + 1) =
             static_cast<int32_t>(jumpBackDst - (jumpBackSrc + 5));
 
+        DWORD trampOldProt = 0;
+        if (!VirtualProtect(m_trampoline, stealBytes + 5, PAGE_EXECUTE_READ, &trampOldProt)) {
+            VirtualFree(m_trampoline, 0, MEM_RELEASE);
+            m_trampoline = nullptr;
+            return false;
+        }
         FlushInstructionCache(GetCurrentProcess(), m_trampoline, stealBytes + 5);
 
         DWORD oldProtect = 0;
