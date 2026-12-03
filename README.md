@@ -1,4 +1,4 @@
-# MW2012 Open Mod Menu (`NFS13.exe` v1.4.0.0)
+# MW2012 Open Mod Menu (`NFS13.exe` v1.5.0.0)
 
 **Made by sensin (`Akasensin` on GitHub)** | Open-Source MIT License
 
@@ -49,7 +49,7 @@
 4. **Photo Mode (`F5`) & Clean Screenshot (`F9`)**: Detaches camera for 6-DOF free movement (`WASD`, `E`/`Q`, `Arrow Keys`), adjusts FOV (`15` - `120` deg), hides HUD, and saves PNG screenshots to `MW2012_Screenshots/`.
 5. **FPS Camera Mode (`F7`)**: Driver-seat / hood first-person camera looking forward with adjustable Forward, Height, and Side offsets.
 6. **Rainbow Paint Mode (`F6`)**: Cycles through all loaded in-game paint IDs continuously.
-7. **Custom FPS Limit / Unlock (`F8` + `MW2012_ModMenu.ini`)**: Edit `MW2012_ModMenu.ini` (e.g. `TargetFPS = 70` for 70Hz, `0` = uncapped) or change it in-game. Note: physics speed in NFS MW 2012 can scale above 60 FPS.
+7. **Custom FPS Limit / Unlock (`F8` + `MW2012_ModMenu.ini`)**: Edit `MW2012_ModMenu.ini` (e.g. `TargetFPS = 70` for 70Hz, `0` = uncapped) or change it in-game. The mod keeps game speed, physics, traffic and audio at real-time speed at any target FPS (see the note below).
 8. **No Police (`F10`) & No Traffic (`F11`)**: Clears heat/cops and disables ambient NPC traffic.
 9. **No Crash Cam (`F12`)**: Prevents crash camera on wall/car impacts.
 10. **Time of Day Changer & Lock**: Change lighting from day to night (with Dawn, Noon, Sunset, Night presets or custom hour slider) and optionally lock the time of day.
@@ -60,7 +60,9 @@
 > **Why No-Clip was removed:** True vehicle No-Clip in NFS: Most Wanted (2012) conflicts with the engine's physics/teleport state and causes crashes when toggled. **Photo Mode (`F5`)** already works as a reliable mini no-clip / free-roam camera to explore anywhere on the map without crashing.
 
 > [!WARNING]
-> **FPS / V-Sync & Physics:** Disabling V-Sync or raising the FPS limit above 60 affects the game's physics — even 61 FPS changes physics timing slightly. Around 60–70 FPS can still be playable, but above 70–80 FPS the car becomes very hard to control. Rewriting/reverse-engineering the engine to decouple physics from high FPS is not feasible.
+> **FPS Unlock & Physics:** The engine simulates in fixed 1/60 s steps and normally runs one step per rendered frame, so simply raising the FPS limit makes the whole game (car speed, traffic, audio pitch) run faster. The mod now decides how many native 1/60 s steps to run per frame from real elapsed time, so gameplay, traffic and audio stay at normal speed at any rate (60, 144, uncapped, etc.). Game logic still updates at 60 Hz; rendering, camera and HUD run at the full frame rate.
+>
+> **Supported game version:** Built and tested for `NFS13.exe` **v1.5.0.0**. This is the final, official patch of the game and the same build is used by every release (Steam, EA app, retail disc/CD copies, etc.), so the mod works on all of them as long as the executable is v1.5.0.0.
 >
 > **Startup Settings:** The mod intentionally does **not** auto-enable gameplay toggles on startup because activating them before the game finishes loading into your car will crash the game. Always wait until you are loaded into your car before enabling features. Auto-enable on load may be looked into in a future update, though it requires significant work and ongoing maintenance is not guaranteed.
 

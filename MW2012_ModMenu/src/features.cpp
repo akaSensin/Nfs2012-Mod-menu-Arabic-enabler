@@ -348,8 +348,24 @@ void UpdatePhotoAndFpsCamera(float dt) {
     }
 }
 
+// Frame timer layout (reverse engineered from NFS13.exe, timer object = world + 0x623AC0):
+//   +0x20  : tick period (100 ns units) the engine's limiter waits for (166666 = 60 Hz)
+//   +0x36  : "uncapped" flag
+// The timer call returns how many fixed simulation steps to run this frame. Its caller passes
+// min=1 / max=8 steps, so at any frame rate above 60 the engine is forced to run at least one
+// 1/60 s step per rendered frame and the whole game (physics, traffic AI, audio, camera) runs
+// faster than real time. Changing the step length is NOT safe: only some systems read it, the rest
+// assume a fixed 1/60 s tick, which is what made traffic fly and audio pitch wobble.
+// Instead we leave the step length untouched and decide the step COUNT ourselves with an
+// accumulator, so the simulation always advances in native 1/60 s steps at real-time speed.
+constexpr float kNativeTickSec = 166666.0f / 10000000.0f;
+constexpr int   kMaxCatchUpSteps = 4;
+
 int __fastcall HookedFrameTimerStep(uint8_t* frameTimer, void*, uint32_t a1, uint32_t a2, uint32_t a3) {
-    if (frameTimer && GameOffsets::IsReadable(frameTimer + 0x20, 0x18)) {
+    const bool timerOk = frameTimer && GameOffsets::IsReadable(frameTimer + 0x20, 0x18);
+
+    // Configure the engine's own limiter (it waits inside the original call).
+    if (timerOk) {
         if (g_state.unlockFps) {
             if (g_state.targetFps <= 0) {
                 frameTimer[0x36] = 1; // Completely uncapped
@@ -364,6 +380,9 @@ int __fastcall HookedFrameTimerStep(uint8_t* frameTimer, void*, uint32_t a1, uin
         }
     }
 
+    int steps = g_origFrameTimerStep(frameTimer, a1, a2, a3);
+
+    // Wall-clock duration of the whole frame (previous return to this return).
     if (g_gameFreq.QuadPart == 0) {
         QueryPerformanceFrequency(&g_gameFreq);
         QueryPerformanceCounter(&g_gameLastTick);
@@ -374,6 +393,24 @@ int __fastcall HookedFrameTimerStep(uint8_t* frameTimer, void*, uint32_t a1, uin
     g_gameLastTick = now;
     if (dt <= 0.0f || dt > 0.25f) dt = 1.0f / 60.0f;
 
+    if (timerOk) {
+        static double s_accum = 0.0;
+        static bool   s_wasUnlocked = false;
+
+        if (g_state.unlockFps) {
+            if (!s_wasUnlocked) { s_wasUnlocked = true; s_accum = 0.0; }
+            s_accum += static_cast<double>(dt);
+            int n = static_cast<int>(s_accum / kNativeTickSec);
+            if (n > kMaxCatchUpSteps) { n = kMaxCatchUpSteps; s_accum = 0.0; }
+            else                      { s_accum -= static_cast<double>(n) * kNativeTickSec; }
+            steps = n;
+            // Second timer output (unclamped step count) feeds the game clock; keep it consistent.
+            int* outSteps = reinterpret_cast<int*>(a3);
+            if (outSteps && GameOffsets::IsReadable(outSteps, 4)) *outSteps = n;
+        } else {
+            s_wasUnlocked = false;
+        }
+    }
     SafeRun("CarSpawner",  nullptr,                   []() { UpdateCarSpawner(); });
     SafeRun("Nitrous",     &g_state.unlimitedNitrous, []() { UpdateNitrous(); });
     SafeRun("AlwaysClean", &g_state.alwaysClean,      []() { UpdateAlwaysClean(); });
@@ -384,7 +421,7 @@ int __fastcall HookedFrameTimerStep(uint8_t* frameTimer, void*, uint32_t a1, uin
     SafeRun("TimeOfDay",   &g_state.lockTimeOfDay,    []() { UpdateTimeOfDay(); });
     SafeRun("Camera",      &g_state.photoModeEnabled, [dt]() { UpdatePhotoAndFpsCamera(dt); });
 
-    return g_origFrameTimerStep(frameTimer, a1, a2, a3);
+    return steps;
 }
 
 } // namespace
